@@ -53,6 +53,8 @@ const SUN_TEXTURE_FILE = "2k_sun.jpg";
 // Background vũ trụ – đặt 2k_stars_milky_way.jpg vào public/img/
 const SPACE_BG_FILE = "2k_stars_milky_way.jpg";
 
+const BASE = import.meta.env.BASE_URL;
+
 function loadTexture(url) {
   return new Promise((resolve, reject) => {
     new THREE.TextureLoader().load(url, resolve, undefined, reject);
@@ -68,7 +70,7 @@ export async function createScene() {
   scene.background = defaultBgColor;
 
   try {
-    const bgTex = await loadTexture("/img/" + SPACE_BG_FILE);
+    const bgTex = await loadTexture(BASE + "img/" + SPACE_BG_FILE);
     if (bgTex) {
       scene.background = bgTex;
       if (bgTex.colorSpace !== undefined)
@@ -125,7 +127,7 @@ export async function createScene() {
 
   let sunTexture = null;
   try {
-    sunTexture = await loadTexture("/img/" + SUN_TEXTURE_FILE);
+    sunTexture = await loadTexture(BASE + "img/" + SUN_TEXTURE_FILE);
     if (sunTexture.colorSpace !== undefined)
       sunTexture.colorSpace = THREE.SRGBColorSpace;
     sunTexture.flipY = false;
@@ -212,7 +214,7 @@ export async function createScene() {
   const orbitSpeeds = orbitRadii.map((r, i) => 0.15 / (i + 1));
 
   // Preload tất cả texture trước khi tạo hành tinh
-  const textureUrls = PLANET_TEXTURE_FILES.map((f) => "/img/" + f);
+  const textureUrls = PLANET_TEXTURE_FILES.map((f) => BASE + "img/" + f);
   const textures = await Promise.all(
     textureUrls.map((url) => loadTexture(url)),
   );

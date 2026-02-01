@@ -20,51 +20,54 @@ const ROTATE_SENSITIVITY = 0.005;
 const ZOOM_RANGE = 20; // quãng đường zoom cho phép khi scroll chuột
 const _worldPos = new THREE.Vector3();
 
+const BASE = import.meta.env.BASE_URL;
+const imgPath = (file) => BASE + "img/" + file;
+
 // Thông tin hiển thị trong dialog (thứ tự trùng cameraTargets: Sun, Mercury, Venus, ...)
 const PLANET_INFO = [
   {
     name: "Mặt Trời",
-    thumb: "/img/2k_sun.jpg",
+    thumb: imgPath("2k_sun.jpg"),
     desc: "<p>Mặt Trời là ngôi sao ở trung tâm Hệ Mặt Trời, chiếm khoảng 99,86% khối lượng hệ. Nó là quả cầu plasma với đường kính khoảng 1,39 triệu km, chủ yếu gồm hydro và heli.</p><p>Năng lượng từ Mặt Trời (bức xạ và gió mặt trời) duy trì khí hậu Trái Đất và là nguồn năng lượng chính cho sự sống. Nhiệt độ bề mặt khoảng 5.778 K, lõi lên tới hàng chục triệu K do phản ứng nhiệt hạch.</p>",
   },
   {
     name: "Mercury",
-    thumb: "/img/2k_mercury.jpg",
+    thumb: imgPath("2k_mercury.jpg"),
     desc: "<p>Mercury (Sao Thủy) là hành tinh gần Mặt Trời nhất và nhỏ nhất trong hệ, với bán kính khoảng 2.440 km. Chu kỳ quỹ đạo khoảng 88 ngày Trái Đất, bề mặt nhiều hố va chạm tương tự Mặt Trăng.</p><p>Không có khí quyển đáng kể, nhiệt độ ngày/đêm chênh lệch cực lớn (khoảng 430°C ban ngày và -180°C ban đêm). Lõi sắt chiếm phần lớn khối lượng, từ trường yếu.</p>",
   },
   {
     name: "Venus",
-    thumb: "/img/2k_venus_atmosphere.jpg",
+    thumb: imgPath("2k_venus_atmosphere.jpg"),
     desc: "<p>Venus (Sao Kim) là hành tinh thứ hai từ Mặt Trời, bán kính khoảng 6.052 km, thường gọi là \"hành tinh chị em\" của Trái Đất do kích thước và khối lượng gần bằng. Khí quyển dày chủ yếu CO₂, áp suất bề mặt gấp hơn 90 lần Trái Đất.</p><p>Hiệu ứng nhà kính khiến bề mặt nóng khoảng 465°C. Venus quay ngược chiều quỹ đạo và một ngày dài hơn một năm. Bề mặt có núi, cao nguyên và hàng nghìn núi lửa.</p>",
   },
   {
     name: "Earth",
-    thumb: "/img/2k_earth_daymap.jpg",
+    thumb: imgPath("2k_earth_daymap.jpg"),
     desc: "<p>Earth (Trái Đất) là hành tinh thứ ba, bán kính khoảng 6.371 km, có sự sống và nước lỏng trên bề mặt. Khí quyển chứa nitơ, oxy, hơi nước; từ trường bảo vệ khỏi gió mặt trời.</p><p>Khoảng 71% bề mặt là đại dương. Chu kỳ quay quanh trục ~24 giờ, quanh Mặt Trời ~365,25 ngày. Mặt Trăng là vệ tinh tự nhiên duy nhất, ảnh hưởng thủy triều và độ sáng đêm.</p>",
   },
   {
     name: "Mars",
-    thumb: "/img/2k_mars.jpg",
+    thumb: imgPath("2k_mars.jpg"),
     desc: "<p>Mars (Sao Hỏa) là hành tinh thứ tư, bán kính khoảng 3.390 km, màu đỏ do oxit sắt trên bề mặt. Khí quyển mỏng chủ yếu CO₂, áp suất rất thấp so với Trái Đất. Có hai vệ tinh nhỏ: Phobos và Deimos.</p><p>Bề mặt có núi lửa khổng lồ (Olympus Mons), hẻm núi (Valles Marineris), dấu hiệu sông/hồ cổ. Nhiệt độ trung bình khoảng -60°C. Là mục tiêu thám hiểm và nghiên cứu khả năng sự sống ngoài Trái Đất.</p>",
   },
   {
     name: "Jupiter",
-    thumb: "/img/2k_jupiter.jpg",
+    thumb: imgPath("2k_jupiter.jpg"),
     desc: "<p>Jupiter (Sao Mộc) là hành tinh lớn nhất Hệ Mặt Trời, bán kính khoảng 69.911 km, chủ yếu khí hydro và heli. Vết Đỏ Lớn là cơn bão khổng lồ tồn tại hàng trăm năm. Khối lượng gấp hơn 300 lần Trái Đất.</p><p>Có vành đai mỏng và rất nhiều vệ tinh (hơn 80), trong đó Ganymede, Callisto, Io, Europa là lớn nhất. Từ trường mạnh, phát sóng vô tuyến. Quay rất nhanh, một ngày chỉ khoảng 10 giờ Trái Đất.</p>",
   },
   {
     name: "Saturn",
-    thumb: "/img/2k_saturn.jpg",
+    thumb: imgPath("2k_saturn.jpg"),
     desc: "<p>Saturn (Sao Thổ) là hành tinh thứ sáu, bán kính khoảng 58.232 km, nổi tiếng với vành đai băng và đá rõ rệt. Thành phần chủ yếu hydro và heli, mật độ thấp đến mức có thể \"nổi\" trên nước (trong bồn đủ lớn).</p><p>Có hơn 80 vệ tinh, Titan lớn nhất và có khí quyển dày. Một ngày Saturn khoảng 10,5 giờ. Vành đai trải rộng nhưng rất mỏng, phản chiếu ánh sáng Mặt Trời rất đẹp khi quan sát.</p>",
   },
   {
     name: "Uranus",
-    thumb: "/img/2k_uranus.jpg",
+    thumb: imgPath("2k_uranus.jpg"),
     desc: "<p>Uranus (Sao Thiên Vương) là hành tinh thứ bảy, bán kính khoảng 25.362 km, chủ yếu băng và khí (nước, amoniac, methane). Màu xanh lục nhạt do methane hấp thụ ánh đỏ. Trục tự quay gần vuông góc với mặt phẳng quỹ đạo nên \"nằm nghiêng\" khi quay.</p><p>Có vành đai mờ và 27 vệ tinh đã biết. Khí quyển lạnh, nhiệt độ tầng mây khoảng -224°C. Chu kỳ quỹ đạo khoảng 84 năm Trái Đất.</p>",
   },
   {
     name: "Neptune",
-    thumb: "/img/2k_neptune.jpg",
+    thumb: imgPath("2k_neptune.jpg"),
     desc: "<p>Neptune (Sao Hải Vương) là hành tinh thứ tám và xa nhất (sau khi Pluto bị xếp lại), bán kính khoảng 24.622 km. Thành phần tương tự Uranus: băng, khí, methane tạo màu xanh dương. Gió mạnh nhất trong hệ, có thể trên 2.000 km/h.</p><p>Có vành đai và 14 vệ tinh đã biết, Triton lớn nhất và quay ngược. Được phát hiện bằng tính toán (sự nhiễu quỹ đạo Uranus) rồi quan sát năm 1846. Chu kỳ quỹ đạo khoảng 165 năm Trái Đất.</p>",
   },
 ];
