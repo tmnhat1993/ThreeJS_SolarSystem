@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nihato - Solar System</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      #canvas-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+      #canvas-container canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #debug-camera {
+        display: none;
+      }
+      #camera-target-list {
+        position: fixed;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.8);
+        color: #eee;
+        padding: 0;
+        border-radius: 8px;
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+        min-width: 120px;
+        transition: width 0.2s, min-width 0.2s;
+      }
+      #camera-target-list .target-list-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      #camera-target-list h3 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #eee;
+        margin: 0;
+      }
+      #camera-target-list .target-list-minimize {
+        width: 28px;
+        height: 28px;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 18px;
+        line-height: 1;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      #camera-target-list .target-list-minimize:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      #camera-target-list.minimized .target-list-header {
+        border-bottom: none;
+        padding: 10px;
+      }
+      #camera-target-list.minimized h3 {
+        display: none;
+      }
+      #camera-target-list.minimized #camera-target-buttons {
+        display: none;
+      }
+      #camera-target-list.minimized {
+        min-width: 48px;
+        width: 48px;
+      }
+      #camera-target-list.minimized .target-list-minimize {
+        margin: 0 auto;
+      }
+      #camera-target-list #camera-target-buttons {
+        padding: 8px 0;
+      }
+      #camera-target-list button.target-btn {
+        display: block;
+        width: 100%;
+        padding: 8px 12px;
+        border: none;
+        background: transparent;
+        color: #eee;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      #camera-target-list button.target-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      #camera-target-list button.target-btn.active {
+        background: rgba(255, 200, 100, 0.25);
+        color: #ffc864;
+      }
+      #target-list-open {
+        display: none;
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        z-index: 99;
+        width: 44px;
+        height: 44px;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        font-size: 20px;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      #target-list-open:hover {
+        background: rgba(0, 0, 0, 0.9);
+      }
+      @media (max-width: 539px) {
+        #camera-target-list {
+          left: 0;
+          top: 0;
+          width: 100%;
+          height: 100%;
+          min-width: 0;
+          border-radius: 0;
+          transform: translateX(-100%);
+          transition: transform 0.25s ease;
+        }
+        #camera-target-list.drawer-open {
+          transform: translateX(0);
+        }
+        #camera-target-list.minimized {
+          width: 100%;
+          min-width: 0;
+        }
+        #camera-target-list.minimized #camera-target-buttons {
+          display: block;
+        }
+        #camera-target-list.minimized h3 {
+          display: block;
+        }
+        #target-list-open {
+          display: flex;
+        }
+      }
+      #planet-info-dialog {
+        position: fixed;
+        width: 30vw;
+        height: 50vh;
+        right: 30px;
+        top: 50%;
+        transform: translate(0, -50%);
+        z-index: 150;
+        background: rgba(0, 0, 0, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        color: #eee;
+        font-family: system-ui, sans-serif;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+      @media (max-width: 539px) {
+        #planet-info-dialog {
+          width: calc(100% - 60px);
+          height: 40vh;
+          left: 30px;
+          right: 30px;
+          top: 50%;
+          transform: translate(0, -50%);
+        }
+      }
+      #planet-info-dialog.visible {
+        display: flex;
+      }
+      #planet-info-dialog .dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+      }
+      #planet-info-dialog .dialog-close {
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 18px;
+        line-height: 1;
+        padding: 0;
+      }
+      #planet-info-dialog .dialog-close:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      #planet-info-dialog .dialog-body {
+        padding: 14px;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+      }
+      #planet-info-dialog .planet-thumb-wrap {
+        width: 100%;
+        max-width: 180px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        overflow: hidden;
+        margin: 0 auto 12px;
+        background: #1a1a2e;
+      }
+      #planet-info-dialog .planet-thumb {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      #planet-info-dialog .planet-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: #ffc864;
+      }
+      #planet-info-dialog .planet-desc {
+        font-size: 0.9rem;
+        line-height: 1.55;
+        color: #ccc;
+      }
+      #planet-info-dialog .planet-desc p {
+        margin-bottom: 10px;
+      }
+      #credit-footer {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #credit-name {
+        font-family: system-ui, sans-serif;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.7);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      #credit-name:hover {
+        color: #ffc864;
+      }
+      #credit-info-btn {
+        width: 22px;
+        height: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.4);
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 13px;
+        font-weight: 600;
+        font-style: italic;
+        font-family: Georgia, serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: background 0.2s, color 0.2s;
+      }
+      #credit-info-btn:hover {
+        background: rgba(255, 200, 100, 0.25);
+        color: #ffc864;
+      }
+      #info-popup-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      #info-popup-overlay.visible {
+        display: flex;
+      }
+      #info-popup {
+        background: rgba(0, 0, 0, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        color: #eee;
+        font-family: system-ui, sans-serif;
+        max-width: 420px;
+        width: 100%;
+        max-height: 85vh;
+        overflow-y: auto;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+      #info-popup .info-popup-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      #info-popup .info-popup-header h3 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0;
+        color: #ffc864;
+      }
+      #info-popup .info-popup-close {
+        width: 28px;
+        height: 28px;
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 18px;
+        line-height: 1;
+        padding: 0;
+      }
+      #info-popup .info-popup-close:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      #info-popup .info-popup-body {
+        padding: 16px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #ccc;
+      }
+      #info-popup .info-popup-body p {
+        margin: 0 0 12px;
+      }
+      #info-popup .info-popup-body a {
+        color: #ffc864;
+        text-decoration: none;
+      }
+      #info-popup .info-popup-body a:hover {
+        text-decoration: underline;
+      }
+      #info-popup .info-popup-body .thanks {
+        margin-top: 14px;
+        color: rgba(255, 255, 255, 0.85);
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/index-BuDR0iQ2.js"></script>
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+    <div id="debug-camera"></div>
+    <button type="button" id="target-list-open" class="target-list-fab" aria-label="Mở menu Hệ mặt trời">☰</button>
+    <div id="camera-target-list">
+      <div class="target-list-header">
+        <h3>Hệ mặt trời</h3>
+        <button type="button" class="target-list-minimize" id="target-list-minimize" aria-label="Thu nhỏ">−</button>
+      </div>
+      <div id="camera-target-buttons"></div>
+    </div>
+    <div id="planet-info-dialog">
+      <div class="dialog-header">
+        <span class="dialog-title"></span>
+        <button
+          type="button"
+          class="dialog-close"
+          id="planet-dialog-close"
+          aria-label="Đóng"
+        >
+          ×
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="planet-thumb-wrap">
+          <img class="planet-thumb" id="planet-dialog-thumb" src="" alt="" />
+        </div>
+        <h2 class="planet-name" id="planet-dialog-name"></h2>
+        <div class="planet-desc" id="planet-dialog-desc"></div>
+      </div>
+    </div>
+    <div id="credit-footer">
+      <a id="credit-name" href="mailto:tmnhat1993@gmail.com">@Nihato</a>
+      <button type="button" id="credit-info-btn" aria-label="Thông tin">i</button>
+    </div>
+    <div id="info-popup-overlay">
+      <div id="info-popup">
+        <div class="info-popup-header">
+          <h3>Thông tin</h3>
+          <button type="button" class="info-popup-close" id="info-popup-close" aria-label="Đóng">×</button>
+        </div>
+        <div class="info-popup-body">
+          <p>Đây chỉ là <strong>demo Three.js</strong> (kỹ thuật đồ họa 3D). Các thông tin và kích thước hành tinh trong Hệ Mặt Trời đã được <strong>điều chỉnh vì mục đích hiển thị</strong>, không phản ánh tỉ lệ thực tế.</p>
+          <p>Để xem thông tin chính xác về Hệ Mặt Trời, vui lòng tham khảo nguồn uy tín:</p>
+          <p><a href="https://solarsystem.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Solar System Exploration</a> (solarsystem.nasa.gov)</p>
+          <p class="thanks">Cảm ơn bạn đã ghé qua.</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
